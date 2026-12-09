@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Grade 3 SLA Practice</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===================== Grown-up view: choose and see results ===================== -->
+  <div id="setup-view">
+    <header class="app-head">
+      <svg class="logo" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M50 6 L61.8 33.8 L91.8 36.4 L69 56.2 L75.9 85.6 L50 70 L24.1 85.6 L31 56.2 L8.2 36.4 L38.2 33.8 Z"/>
+      </svg>
+      <div>
+        <h1>Grade 3 SLA Practice</h1>
+        <p>Daily reading, writing and math practice in the style of the Grade 3 state tests.</p>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="card controls">
+        <h2>Today's practice</h2>
+        <label class="check-row"><input type="checkbox" id="on-math"> <span><b>Math</b>: 10 questions</span></label>
+        <label class="check-row"><input type="checkbox" id="on-reading"> <span><b>Reading</b>: 1 passage, 6 questions</span></label>
+        <label class="check-row"><input type="checkbox" id="on-writing"> <span><b>Writing</b>: 1 short essay</span></label>
+        <label class="check-row timer-row"><input type="checkbox" id="on-timer"> <span>Show a timer (it counts up, never down)</span></label>
+
+        <div class="actions">
+          <button id="start-btn" class="btn btn-big">Start practice</button>
+          <button id="new-math-btn" class="btn btn-light">New math questions</button>
+        </div>
+        <p class="hint">Fresh questions come every day. Answers are saved on this device only.</p>
+      </section>
+
+      <section class="card results" aria-live="polite">
+        <div class="results-head">
+          <h2>Today's results</h2>
+          <button id="answers-btn" class="btn btn-light small-btn">Show answers (for grown-ups)</button>
+        </div>
+        <div id="results"></div>
+      </section>
+    </main>
+
+    <footer class="site-foot">
+      Practice in the style of the Grade 3 state tests. Not connected to any state or test company.
+      All questions and passages are written for this app.
+    </footer>
+  </div>
+
+  <!-- ===================== Chalkboard view: the child's practice ===================== -->
+  <div id="board-view" hidden>
+    <div class="board">
+      <div class="board-top">
+        <button id="back-btn" class="chalk-btn">&larr; Grown-ups</button>
+        <div class="tabs" id="tabs"></div>
+        <span id="timer" class="timer" hidden></span>
+        <button id="check-btn" class="chalk-btn check">Check my work</button>
+      </div>
+
+      <p id="board-message" class="board-message" role="status"></p>
+      <div id="board-body"></div>
+
+      <nav class="q-nav" id="q-nav">
+        <button id="prev-btn" class="chalk-btn">&larr; Back</button>
+        <div class="dots" id="dots"></div>
+        <button id="next-btn" class="chalk-btn">Next &rarr;</button>
+      </nav>
+    </div>
+
+    <!-- Big number buttons, so the iPad keyboard never covers the question -->
+    <div class="keypad" id="keypad" hidden>
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="0">0</button>
+      <button data-key="back" class="wide" aria-label="Delete">&#9003;</button>
+    </div>
+  </div>
+
+  <script src="math.js"></script>
+  <script src="passages.js"></script>
+  <script src="prompts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
