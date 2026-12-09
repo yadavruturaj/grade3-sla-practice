@@ -2,7 +2,8 @@
 // Every answer is worked out here by the code, never typed by hand.
 //
 // Every question is a small object. The "type" says how the child answers:
-//   { type: 'number',  prompt, answer: 42 }                      typed with the number keypad
+//   { type: 'number',  prompt, answer: 42 }                      typed into one box per digit
+//        stacked problems also have stack: { top, bottom, op } and are drawn like on paper
 //   { type: 'choice',  prompt, options: [...], answer: 2 }        tap one (answer = option index)
 //   { type: 'multi',   prompt, options: [...], answers: [0, 3] }  tap all that are right
 // "topic" is shown to the grown-up in the results. "visual" is an optional picture (see drawVisual).
@@ -44,13 +45,37 @@ function fracHTML(top, bottom) {
 
 // ---------- The question makers (one per topic) ----------
 
-// Multiplication facts up to 10 x 10, sometimes with the missing number in the middle.
+// A stacked (vertical) problem, written like on paper: the top number, the sign and
+// the bottom number, a line, and one answer box per digit under it (like Chalk & Color).
+function stacked(topic, top, bottom, op, answer) {
+  return { topic, type: 'number', prompt: `${top} ${op} ${bottom} = ?`, answer, stack: { top, bottom, op } };
+}
+
+// How many answer boxes a question gets, one per digit.
+// Stacked problems get one box per column (the sign takes a column too), like on paper.
+// Other answers always get 4 boxes, so the number of boxes doesn't give the answer away.
+const OPEN_ANSWER_BOXES = 4;
+function answerWidth(q) {
+  const answerLength = String(q.answer).length;
+  if (q.stack) return Math.max(String(q.stack.top).length, String(q.stack.bottom).length + 1, answerLength);
+  return Math.max(OPEN_ANSWER_BOXES, answerLength);
+}
+
+// Saved math from an older version is replaced when the page loads (see ensureDay in app.js).
+// Version 2: stacked problems and one box per digit.
+const MATH_LAYOUT = 2;
+
+// Multiplication facts up to 10 x 10, stacked. The bigger number goes on top, as it is usually written.
 function makeMultiply() {
   const a = randomInt(2, 10);
   const b = randomInt(2, 10);
-  if (Math.random() < 0.5) {
-    return { topic: 'Multiplication facts', type: 'number', prompt: `${a} × ${b} = ?`, answer: a * b };
-  }
+  return stacked('Multiplication facts', Math.max(a, b), Math.min(a, b), '×', a * b);
+}
+
+// A multiplication fact with the missing number in the middle, like 6 × ? = 42.
+function makeMissingFactor() {
+  const a = randomInt(2, 10);
+  const b = randomInt(2, 10);
   return { topic: 'Multiplication facts', type: 'number', prompt: `${a} × ? = ${a * b}`, answer: b };
 }
 
@@ -89,16 +114,18 @@ function makePickAllFacts() {
   };
 }
 
-// Adding or subtracting within 1,000.
-function makeAddSubtract() {
-  if (Math.random() < 0.5) {
-    const a = randomInt(105, 879);
-    const b = randomInt(25, 999 - a);
-    return { topic: 'Adding and subtracting to 1,000', type: 'number', prompt: `${a} + ${b} = ?`, answer: a + b };
-  }
+// Adding within 1,000, stacked.
+function makeAddition() {
+  const a = randomInt(105, 879);
+  const b = randomInt(25, 999 - a);
+  return stacked('Adding to 1,000', a, b, '+', a + b);
+}
+
+// Subtracting within 1,000, stacked. The bigger number is always on top.
+function makeSubtraction() {
   const a = randomInt(300, 999);
   const b = randomInt(102, a - 50);
-  return { topic: 'Adding and subtracting to 1,000', type: 'number', prompt: `${a} − ${b} = ?`, answer: a - b };
+  return stacked('Subtracting to 1,000', a, b, '−', a - b);
 }
 
 // Rounding to the nearest 10 or 100. Halfway rounds up, as taught in school (45 -> 50).
@@ -232,12 +259,14 @@ function makeWordProblem() {
 
 const MATH_PER_DAY = 10;
 
-// 10 questions: the 7 picture and "pick all" kinds every day, plus 3 of the 4 fact and number kinds.
+// 10 questions: the 7 picture, "pick all" and word problem kinds every day, plus
+// 2 stacked problems (adding or subtracting, and multiplying) and 1 more fact or number question.
 // The order is then mixed up, like on the real test.
 function makeMathSet() {
   const always = [makePickAllFacts, makeFractionLine, makeFractionBars, makeAreaPerimeter, makeClock, makeBarGraph, makeWordProblem];
-  const some = shuffle([makeMultiply, makeDivide, makeAddSubtract, makeRounding]).slice(0, MATH_PER_DAY - always.length);
-  return shuffle([...always, ...some]).map(make => make());
+  const stackedOnes = [pick([makeAddition, makeSubtraction]), makeMultiply];
+  const oneMore = pick([makeDivide, makeRounding, makeMissingFactor, makeAddition, makeSubtraction]);
+  return shuffle([...always, ...stackedOnes, oneMore]).slice(0, MATH_PER_DAY).map(make => make());
 }
 
 // ---------- Drawings (SVG) ----------

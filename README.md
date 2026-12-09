@@ -16,6 +16,9 @@ Made for iPad, laptop and phone, with a friendly green chalkboard look.
    writing (1 short essay), or any mix. A timer that counts up can be switched on.
 2. **The child presses Start practice** and works one question at a time, with numbered dots to jump around.
    - Math numbers are typed with big on-screen buttons, so the iPad keyboard never covers the question.
+   - Adding, subtracting and multiplying are stacked like on paper, with one box per digit under the line.
+     The ones box is filled first, and each digit stays in the box it was typed in. Other answers also get
+     one box per digit, filled left to right.
    - Reading shows the passage beside the question (above it on a phone), with numbered paragraphs.
    - Writing has a box to type in, tips, and a word count.
 3. **Check my work** marks answers green (✓) or pink (✗). Wrong ones can be fixed and checked again.
@@ -60,3 +63,4 @@ No build step and no dependencies. Serve the folder with any static file server 
 | Version | Date | Changes |
 |---|---|---|
 | v0.1 | 2026-12-08 | First version: math, reading and writing practice on a chalkboard for iPad, laptop and phone; check my work; results and answers for grown-ups |
+| v0.2 | 2026-12-08 | Stacked adding, subtracting and multiplying with one box per digit (like Chalk & Color); every typed answer gets one box per digit; at least 2 stacked problems a day |

@@ -16,6 +16,7 @@ let state = loadState();
 const view = {
   section: 'math',    // which part the child is on
   index: 0,           // which question is showing
+  cell: 0,            // which answer box is picked, for typed numbers (0 = the box on the left)
   showAnswers: false, // grown-up view: show every answer
   timerId: null,      // the clock that counts the seconds while the chalkboard is open
 };
@@ -96,8 +97,11 @@ function ensureDay() {
     state.day = { date: todayString(), marks: {}, first: {}, seconds: 0 };
   }
   const day = state.day;
-  if (state.settings.math && !day.math) {
-    day.math = { questions: makeMathSet(), answers: [] };
+  // Math made by an older version of the app (a different layout) is replaced.
+  if (state.settings.math && (!day.math || day.math.layout !== MATH_LAYOUT)) {
+    day.math = newMath();
+    delete day.marks.math;
+    delete day.first.math;
   }
   if (state.settings.reading && !(day.reading && passageById(day.reading.passageId))) {
     const id = pickFresh(PASSAGES, 'passagesUsed');
@@ -106,6 +110,10 @@ function ensureDay() {
   if (state.settings.writing && !(day.writing && promptById(day.writing.promptId))) {
     day.writing = { promptId: pickFresh(PROMPTS, 'promptsUsed'), text: '' };
   }
+}
+
+function newMath() {
+  return { layout: MATH_LAYOUT, questions: makeMathSet(), answers: [] };
 }
 
 // The parts that are switched on today, in order: math, reading, writing.
@@ -151,8 +159,10 @@ function sameSet(a, b) {
 // 'right', 'wrong' or 'blank' for one answer. A two-part question gets a mark for each part.
 function markOne(q, a) {
   if (q.type === 'number') {
-    if (a === undefined || a === null || a === '') return 'blank';
-    return a === String(q.answer) ? 'right' : 'wrong';
+    // Empty boxes at either end don't matter, but a gap in the middle (like "3 5") is wrong.
+    const typed = (a || '').trim();
+    if (typed === '') return 'blank';
+    return typed === String(q.answer) ? 'right' : 'wrong';
   }
   if (q.type === 'choice' || q.type === 'sentence') {
     if (a === undefined || a === null) return 'blank';
@@ -257,10 +267,59 @@ function choiceButtons(options, picked, part = '') {
     </button>`).join('')}</div>`;
 }
 
+// ---------- Typed numbers: one box per digit ----------
+// The answer is saved as one character per box, with ' ' for an empty box, e.g. " 35".
+// A digit stays in the box it was typed in: nothing slides along as the child types.
+
+function digitsOf(q, a) {
+  const width = answerWidth(q);
+  return (a || '').padEnd(width, ' ').slice(0, width).split('');
+}
+
+// Stacked problems are filled ones first (right to left), like on paper.
+// Other answers are filled left to right, like normal writing.
+function fillStep(q) {
+  return q.stack ? -1 : 1;
+}
+
+function firstBox(q) {
+  return q.stack ? answerWidth(q) - 1 : 0;
+}
+
+const PLACE_NAMES = ['ones', 'tens', 'hundreds', 'thousands'];
+
+function digitBoxesHTML(q, a) {
+  const digits = digitsOf(q, a);
+  const width = digits.length;
+  return `<div class="row digit-boxes">${digits.map((d, c) => {
+    const label = q.stack ? `${PLACE_NAMES[width - 1 - c]} box` : `Answer box ${c + 1} of ${width}`;
+    return `<button class="digit-box ${c === view.cell ? 'selected' : ''}" data-c="${c}" aria-label="${label}">${d.trim()}</button>`;
+  }).join('')}</div>`;
+}
+
+// Puts each digit in its own fixed-width column, lined up on the right,
+// so ones sit under ones and tens under tens.
+function cellsHTML(number, width) {
+  return String(number).padStart(width, ' ').split('')
+    .map(ch => `<span class="cell">${ch === ' ' ? '' : ch}</span>`).join('');
+}
+
+function stackHTML(q, a) {
+  const width = answerWidth(q);
+  return `<div class="stack">
+    <div class="row">${cellsHTML(q.stack.top, width)}</div>
+    <div class="row"><span class="cell op">${q.stack.op}</span>${cellsHTML(q.stack.bottom, width - 1)}</div>
+    <div class="bar"></div>
+    ${digitBoxesHTML(q, a)}
+  </div>`;
+}
+
 function answerAreaHTML(q, a) {
   if (q.type === 'number') {
-    return `<div class="number-answer"><span class="answer-box" aria-label="Your answer">${escapeText(a || '')}<span class="caret"></span></span></div>
-      <p class="hint">Use the number buttons below.</p>`;
+    if (q.stack) {
+      return `${stackHTML(q, a)}<p class="hint">Start with the ones box on the right. Tap any box to change it.</p>`;
+    }
+    return `${digitBoxesHTML(q, a)}<p class="hint">One digit in each box. Tap any box to change it.</p>`;
   }
   if (q.type === 'choice') return choiceButtons(q.options, k => a === k);
   if (q.type === 'multi') {
@@ -303,7 +362,7 @@ function questionHTML(section, i) {
 
   return `<div class="q-card ${section}-card ${mark ? `is-${mark}` : ''}">
     ${head}
-    <p class="q-text">${q.prompt || q.q}</p>
+    <p class="q-text">${q.stack ? 'Solve.' : q.prompt || q.q}</p>
     ${q.visual ? `<div class="visual-box">${drawVisual(q.visual)}</div>` : ''}
     ${answerAreaHTML(q, a)}
   </div>`;
@@ -337,7 +396,7 @@ function openBoard() {
   saveState();
   const sections = activeSections();
   if (!sections.includes(view.section)) view.section = sections[0];
-  view.index = 0;
+  selectQuestion(0);
   $('#setup-view').hidden = true;
   $('#board-view').hidden = false;
   $('#board-message').textContent = '';
@@ -402,8 +461,16 @@ function renderBoard() {
   showTimer();
 }
 
-function goTo(i) {
+// Shows question i. For a typed number, the first box to fill is picked:
+// the ones box for stacked problems, the box on the left for the others.
+function selectQuestion(i) {
   view.index = i;
+  const q = view.section === 'writing' ? null : questionsOf(view.section)[i];
+  view.cell = q && q.type === 'number' ? firstBox(q) : 0;
+}
+
+function goTo(i) {
+  selectQuestion(i);
   renderBoard();
   // On math, start at the top of the question. On reading, the passage keeps its place.
   if (view.section === 'math') window.scrollTo(0, 0);
@@ -416,6 +483,14 @@ function answerTap(target) {
   const i = view.index;
   const q = questionsOf(section)[i];
   const answers = answersOf(section);
+
+  // Tapping a digit box picks it, so the next number button writes there.
+  const box = target.closest('.digit-box');
+  if (box) {
+    view.cell = Number(box.dataset.c);
+    renderBoard();
+    return;
+  }
 
   const choice = target.closest('.choice-btn, .sentence-btn');
   const orderBtn = target.closest('.order-btn');
@@ -459,13 +534,20 @@ function pressKey(key) {
   const q = questionsOf('math')[i];
   if (q.type !== 'number') return;
   const answers = answersOf('math');
-  const typed = answers[i] || '';
+  const digits = digitsOf(q, answers[i]);
+  const step = fillStep(q);
+  const inside = c => c >= 0 && c < digits.length;
   if (key === 'back') {
-    answers[i] = typed.slice(0, -1);
-  } else if (typed.length < String(q.answer).length + 1) {
-    // One digit more than the answer needs, so a wrong extra digit is possible but not endless.
-    answers[i] = typed + key;
+    // Delete clears the picked box. If it's already empty, it steps back to the box
+    // written just before (to the right for stacked problems, to the left for others) and clears that.
+    if (digits[view.cell] === ' ' && inside(view.cell - step)) view.cell -= step;
+    digits[view.cell] = ' ';
+  } else {
+    // Write in the picked box, then move to the next box (if there is one).
+    digits[view.cell] = key;
+    if (inside(view.cell + step)) view.cell += step;
   }
+  answers[i] = digits.join('');
   clearMark('math', i);
   saveState();
   renderBoard();
@@ -504,7 +586,7 @@ function setUpBoard() {
     const tab = e.target.closest('[data-section]');
     if (!tab) return;
     view.section = tab.dataset.section;
-    view.index = 0;
+    selectQuestion(0);
     $('#board-message').textContent = '';
     $('#board-body').innerHTML = '';
     window.scrollTo(0, 0);
@@ -546,7 +628,7 @@ function setUpBoard() {
 // The child's answer (or the right answer) as text, for the results list.
 function answerText(q, a) {
   const none = '<span class="none">not answered</span>';
-  if (q.type === 'number') return a ? escapeText(a) : none;
+  if (q.type === 'number') return a && a.trim() ? escapeText(a.trim()) : none;
   if (q.type === 'choice') return a === undefined || a === null ? none : q.options[a];
   if (q.type === 'sentence') return a === undefined || a === null ? none : `"${q.sentences[a]}"`;
   if (q.type === 'multi') {
@@ -673,9 +755,9 @@ function setUpControls() {
   $('#start-btn').addEventListener('click', openBoard);
 
   $('#new-math-btn').addEventListener('click', () => {
-    const started = state.day.math && state.day.math.answers.some(a => a);
+    const started = state.day.math && state.day.math.questions.some((q, i) => markOne(q, state.day.math.answers[i]) !== 'blank');
     if (started && !confirm('Make new math questions? Today\'s math answers will be cleared.')) return;
-    state.day.math = { questions: makeMathSet(), answers: [] };
+    state.day.math = newMath();
     delete state.day.marks.math;
     delete state.day.first.math;
     saveState();

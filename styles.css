@@ -229,20 +229,36 @@ button { touch-action: manipulation; }
 .part-label { margin: 0 0 4px; font-weight: bold; color: var(--chalk-yellow); }
 .part .q-text { font-size: 1.25rem; }
 
-/* Typed number answers */
-.number-answer { margin: 6px 0 4px; }
-.answer-box {
-  display: inline-flex; align-items: center; justify-content: flex-end;
-  min-width: 4.5em; min-height: 1.6em; padding: 0 14px;
-  font-size: 2.2rem; letter-spacing: 2px;
-  border: 3px solid var(--chalk-yellow); border-radius: 14px;
-  background: rgba(255, 229, 138, 0.12);
-  box-shadow: 0 0 12px rgba(255, 229, 138, 0.4);
+/* Typed numbers: one box per digit, the same as in Chalk & Color */
+.digit-boxes { display: flex; font-size: 2.6rem; margin: 6px 0 10px; }
+.digit-box {
+  font: inherit;
+  color: var(--chalk);
+  text-shadow: inherit;
+  width: calc(1.05em - 6px);
+  height: 1.35em;
+  margin: 0 3px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px dashed rgba(244, 241, 230, 0.5);
+  border-radius: 10px;
+  cursor: pointer;
 }
-.caret { display: inline-block; width: 3px; height: 1.1em; margin-left: 3px; background: var(--chalk-yellow); animation: blink 1s steps(1) infinite; }
-@keyframes blink { 50% { opacity: 0; } }
-.is-right .answer-box { border-color: var(--chalk-green); color: var(--chalk-green); box-shadow: none; }
-.is-wrong .answer-box { border-color: var(--chalk-pink); color: var(--chalk-pink); box-shadow: none; }
+.digit-box.selected {
+  border: 3px solid var(--chalk-yellow);
+  background: rgba(255, 229, 138, 0.18);
+  box-shadow: 0 0 12px rgba(255, 229, 138, 0.5);
+}
+.is-right .digit-box { border: 2.5px solid var(--chalk-green); color: var(--chalk-green); box-shadow: none; background: transparent; }
+.is-wrong .digit-box { border: 2.5px solid var(--chalk-pink); color: var(--chalk-pink); box-shadow: none; background: transparent; }
+
+/* Stacked problems: every digit sits in a column of the same width, so ones sit under ones. */
+.stack { display: inline-block; font-size: 2.6rem; line-height: 1.2; margin: 0 0 6px 10px; }
+.stack .row { display: flex; justify-content: flex-end; }
+.stack .cell { display: inline-block; width: 1.05em; text-align: center; }
+.stack .op { text-align: left; }
+.stack .bar { border-top: 4px solid currentColor; margin: 4px 0 0; }
+.stack .digit-boxes { font-size: 1em; margin: 8px 0 0; }
 
 /* Pictures: clock, number line, rectangle, bar graph, fraction bars */
 .visual-box { margin: 4px 0 16px; }
@@ -386,4 +402,5 @@ button { touch-action: manipulation; }
   .keypad { flex-wrap: wrap; gap: 6px; padding-left: 6px; padding-right: 6px; }
   .keypad button, .keypad .wide { flex: 0 0 calc(16.66% - 5px); max-width: none; height: 54px; font-size: 1.6rem; }
   #board-view.with-keypad { padding-bottom: 150px; }
+  #board-view.with-keypad .board { min-height: calc(100vh - 170px); }
 }
