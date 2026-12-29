@@ -169,14 +169,20 @@ function makeFractionBars() {
 }
 
 // Area or perimeter of a rectangle with its side lengths labeled.
-function makeAreaPerimeter() {
+function makeRectangle() {
   const w = randomInt(3, 9);
   const h = randomInt(2, 7);
   const unit = pick(['cm', 'm', 'in', 'ft']);
-  const visual = { kind: 'rectangle', w, h, unit };
-  if (Math.random() < 0.5) {
-    return { topic: 'Area', type: 'number', prompt: `What is the area of this rectangle, in square ${unitName(unit)}?`, answer: w * h, visual };
-  }
+  return { w, h, unit, visual: { kind: 'rectangle', w, h, unit } };
+}
+
+function makeArea() {
+  const { w, h, unit, visual } = makeRectangle();
+  return { topic: 'Area', type: 'number', prompt: `What is the area of this rectangle, in square ${unitName(unit)}?`, answer: w * h, visual };
+}
+
+function makePerimeter() {
+  const { w, h, unit, visual } = makeRectangle();
   return { topic: 'Perimeter', type: 'number', prompt: `What is the perimeter of this rectangle, in ${unitName(unit)}?`, answer: 2 * (w + h), visual };
 }
 
@@ -252,21 +258,40 @@ function makeWordProblem() {
       return { prompt: `${name} buys ${count} books that cost $${price} each. ${name} pays with $${paid}. How much change does ${name} get, in dollars?`, answer: paid - price * count };
     },
   ];
-  return { topic: 'Two-step word problems', type: 'number', ...pick(templates)() };
+  const story = randomInt(0, templates.length - 1);
+  return { topic: 'Two-step word problems', type: 'number', story, ...templates[story]() };
 }
 
 // ---------- The day's set ----------
 
-const MATH_PER_DAY = 10;
+// The kinds of question in one day: 20 in all.
+const DAILY_MATH = [
+  makeAddition, makeAddition, makeSubtraction, makeSubtraction, makeMultiply, makeMultiply, // stacked
+  makeWordProblem, makeWordProblem, makeWordProblem,
+  makeDivide, makeMissingFactor, makePickAllFacts, makeRounding,
+  makeFractionLine, makeFractionBars,
+  makeArea, makePerimeter,
+  makeBarGraph, makeBarGraph,
+  makeClock,
+];
+const MATH_PER_DAY = DAILY_MATH.length;
 
-// 10 questions: the 7 picture, "pick all" and word problem kinds every day, plus
-// 2 stacked problems (adding or subtracting, and multiplying) and 1 more fact or number question.
-// The order is then mixed up, like on the real test.
+// What must not appear twice in a day: the same word problem story, the same graph, or the same sum.
+function sameKindKey(q) {
+  if (q.story !== undefined) return `story ${q.story}`;
+  if (q.visual && q.visual.kind === 'bargraph') return `graph ${q.visual.title}`;
+  return q.prompt;
+}
+
+// Makes the questions, then mixes up their order, like on the real test.
 function makeMathSet() {
-  const always = [makePickAllFacts, makeFractionLine, makeFractionBars, makeAreaPerimeter, makeClock, makeBarGraph, makeWordProblem];
-  const stackedOnes = [pick([makeAddition, makeSubtraction]), makeMultiply];
-  const oneMore = pick([makeDivide, makeRounding, makeMissingFactor, makeAddition, makeSubtraction]);
-  return shuffle([...always, ...stackedOnes, oneMore]).slice(0, MATH_PER_DAY).map(make => make());
+  const seen = new Set();
+  return shuffle(DAILY_MATH).map(make => {
+    let q = make();
+    while (seen.has(sameKindKey(q))) q = make();
+    seen.add(sameKindKey(q));
+    return q;
+  });
 }
 
 // ---------- Drawings (SVG) ----------
