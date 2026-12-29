@@ -29,7 +29,8 @@ style at home, without buying test-prep books.
   A grown-up reads it; the app can't mark it.
 
 ## 4. Rules
-- **Daily set:** 10 math questions, and 1 reading passage with 6 questions. Writing is 1 prompt,
+- **Daily set:** 20 math questions, and 2 reading passages (1 story, 1 true) with 6 questions each
+  (raised on 2026-12-29 from 10 questions and 1 passage). Writing is 1 prompt,
   switched on by the parent only on days they want it.
 - **Fresh every day.** Passages and writing prompts don't repeat until all have been used.
 - **Math topics (Grade 3, no calculator):** multiplication and division facts up to 10 × 10;

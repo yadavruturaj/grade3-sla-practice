@@ -12,14 +12,14 @@ Made for iPad, laptop and phone, with a friendly green chalkboard look.
 
 ## How it works
 
-1. **The grown-up picks today's practice:** math (10 questions), reading (1 passage, 6 questions),
+1. **The grown-up picks today's practice:** math (20 questions), reading (2 passages, 12 questions),
    writing (1 short essay), or any mix. A timer that counts up can be switched on.
 2. **The child presses Start practice** and works one question at a time, with numbered dots to jump around.
    - Math numbers are typed with big on-screen buttons, so the iPad keyboard never covers the question.
    - Adding, subtracting and multiplying are stacked like on paper, with one box per digit under the line.
      The ones box is filled first, and each digit stays in the box it was typed in. Other answers also get
      one box per digit, filled left to right.
-   - Reading shows the passage beside the question (above it on a phone), with numbered paragraphs.
+   - Reading has one story and one true passage a day. It shows the passage beside the question (above it on a phone), with numbered paragraphs.
    - Writing has a box to type in, tips, and a word count.
 3. **Check my work** marks answers green (✓) or pink (✗). Wrong ones can be fixed and checked again.
 4. **The grown-up sees the results:** the first score, the score now, which questions still need fixing,
@@ -32,7 +32,7 @@ New math questions come every day. Passages and writing prompts don't repeat unt
 - **Math:** multiplication and division facts, adding and subtracting to 1,000, rounding,
   fractions (number lines and fraction bars), area and perimeter, telling time to the minute,
   bar graphs and two-step word problems. Every answer is worked out by the code.
-- **Reading:** 10 passages (5 stories and 5 true passages), each with 6 questions:
+- **Reading:** 20 passages (10 stories and 10 true passages), each with 6 questions:
   multiple choice, pick two, Part A / Part B, putting events in order, and tapping a sentence.
 - **Writing:** 8 prompts (stories, opinions and explaining).
 
@@ -52,7 +52,8 @@ No build step and no dependencies. Serve the folder with any static file server 
 |---|---|
 | `index.html` | Page structure: the grown-up view and the chalkboard |
 | `math.js` | Makes the day's math questions and draws the clock, number line, rectangle, bar graph and fraction bars |
-| `passages.js` | The 10 reading passages and their questions |
+| `passages.js` | The first 10 reading passages and their questions |
+| `passages-more.js` | 10 more reading passages |
 | `prompts.js` | The 8 writing prompts, checklists and sample answers |
 | `app.js` | Saves the day's practice, draws both views, checks the answers |
 | `styles.css` | Looks for the grown-up view, the chalkboard, and phones |
@@ -64,3 +65,4 @@ No build step and no dependencies. Serve the folder with any static file server 
 |---|---|---|
 | v0.1 | 2026-12-08 | First version: math, reading and writing practice on a chalkboard for iPad, laptop and phone; check my work; results and answers for grown-ups |
 | v0.2 | 2026-12-08 | Stacked adding, subtracting and multiplying with one box per digit (like Chalk & Color); every typed answer gets one box per digit; at least 2 stacked problems a day |
+| v0.3 | 2026-12-29 | More practice: 20 math questions a day (was 10) with 6 stacked problems and 3 word problems; 2 reading passages a day (was 1); 10 new passages, 20 in all |
