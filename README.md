@@ -66,3 +66,4 @@ No build step and no dependencies. Serve the folder with any static file server 
 | v0.1 | 2026-12-08 | First version: math, reading and writing practice on a chalkboard for iPad, laptop and phone; check my work; results and answers for grown-ups |
 | v0.2 | 2026-12-08 | Stacked adding, subtracting and multiplying with one box per digit (like Chalk & Color); every typed answer gets one box per digit; at least 2 stacked problems a day |
 | v0.3 | 2026-12-29 | More practice: 20 math questions a day (was 10) with 6 stacked problems and 3 word problems; 2 reading passages a day (was 1); 10 new passages, 20 in all |
+| v0.3.1 | 2026-12-29 | Checked the facts in the first 5 true passages; corrected the redwoods and Mary Anderson ones |
