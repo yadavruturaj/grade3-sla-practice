@@ -274,17 +274,21 @@ button { touch-action: manipulation; }
 .visual.clock { width: 240px; max-width: 70vw; }
 .visual.numberline { width: 460px; max-width: 100%; }
 .visual.rectangle { width: auto; height: 220px; max-width: 100%; }
-.visual.bargraph { width: 460px; max-width: 100%; }
+.visual.bargraph { width: 360px; max-width: 100%; }
 .choice-btn .visual.bar { width: 200px; max-width: 50vw; }
 
 /* --- Back / dots / Next --- */
 .q-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; }
 .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.q-nav .chalk-btn { flex: none; white-space: nowrap; }
+.dots.math { max-width: 460px; }   /* 20 math dots make two even rows of 10 */
 .dot {
   font: inherit; font-size: 0.95rem; color: var(--chalk); text-shadow: inherit;
   width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
   border: 2px dashed rgba(244, 241, 230, 0.5); background: transparent;
 }
+/* A gap between the dots of the two reading passages */
+.dot-gap { width: 18px; }
 .dot.answered { border-style: solid; background: rgba(244, 241, 230, 0.15); }
 .dot.current { border: 3px solid var(--chalk-yellow); color: var(--chalk-yellow); }
 .dot.is-right { border-color: var(--chalk-green); color: var(--chalk-green); }
@@ -397,7 +401,9 @@ button { touch-action: manipulation; }
   .choice-btn, .order-btn, .sentence-btn { font-size: 1.1rem; }
   .q-nav { flex-wrap: wrap; }
   .dots { order: -1; width: 100%; }
+  .dots.math { order: 1; max-width: none; }   /* below Back and Next, so those stay above the number buttons */
   .dot { width: 36px; height: 36px; }
+  .dot-gap { width: 100%; height: 0; }   /* on a phone, each passage gets its own row of dots */
   /* 11 buttons don't fit in one row on a phone, so they wrap into two rows of 6 and 5. */
   .keypad { flex-wrap: wrap; gap: 6px; padding-left: 6px; padding-right: 6px; }
   .keypad button, .keypad .wide { flex: 0 0 calc(16.66% - 5px); max-width: none; height: 54px; font-size: 1.6rem; }

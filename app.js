@@ -64,7 +64,7 @@ function saveState() {
 function pickFresh(list, usedKey) {
   let fresh = list.filter(item => !state[usedKey].includes(item.id));
   if (fresh.length === 0) {
-    state[usedKey] = [];
+    state[usedKey] = state[usedKey].filter(id => !list.some(item => item.id === id));
     fresh = list;
   }
   const item = pick(fresh);
@@ -97,19 +97,44 @@ function ensureDay() {
     state.day = { date: todayString(), marks: {}, first: {}, seconds: 0 };
   }
   const day = state.day;
-  // Math made by an older version of the app (a different layout) is replaced.
-  if (state.settings.math && (!day.math || day.math.layout !== MATH_LAYOUT)) {
+  if (state.settings.math && mathNeedsRemaking(day.math)) {
     day.math = newMath();
     delete day.marks.math;
     delete day.first.math;
   }
-  if (state.settings.reading && !(day.reading && passageById(day.reading.passageId))) {
-    const id = pickFresh(PASSAGES, 'passagesUsed');
-    day.reading = { passageId: id, questions: mixQuestions(passageById(id).questions), answers: [] };
-  }
+  if (state.settings.reading) ensureReading(day);
   if (state.settings.writing && !(day.writing && promptById(day.writing.promptId))) {
     day.writing = { promptId: pickFresh(PROMPTS, 'promptsUsed'), text: '' };
   }
+}
+
+// Math from an older version of the app is remade if its layout changed, or if it is a shorter
+// set that the child has not started. A set with answers in it is kept until tomorrow.
+function mathNeedsRemaking(math) {
+  if (!math || math.layout !== MATH_LAYOUT) return true;
+  const started = math.questions.some((q, i) => markOne(q, math.answers[i]) !== 'blank');
+  return math.questions.length < MATH_PER_DAY && !started;
+}
+
+// Reading has one passage of each kind a day. Each question remembers which passage it is about.
+const READING_KINDS = ['Story', 'True passage'];
+
+function ensureReading(day) {
+  if (!day.reading) day.reading = { passageIds: [], questions: [], answers: [] };
+  const reading = day.reading;
+  // Up to v0.2 there was one passage a day. Keep it, with its answers, and add the other kind.
+  if (!reading.passageIds) {
+    reading.passageIds = [reading.passageId];
+    reading.questions.forEach(q => { q.passageId = reading.passageId; });
+    delete reading.passageId;
+  }
+  READING_KINDS.forEach(kind => {
+    if (reading.passageIds.some(id => passageById(id).kind === kind)) return;
+    const id = pickFresh(PASSAGES.filter(p => p.kind === kind), 'passagesUsed');
+    reading.passageIds.push(id);
+    reading.questions.push(...mixQuestions(passageById(id).questions).map(q => ({ ...q, passageId: id })));
+    delete day.first.reading; // the set changed, so the next check counts as the first one
+  });
 }
 
 function newMath() {
@@ -369,10 +394,10 @@ function questionHTML(section, i) {
 }
 
 // The passage, with numbered paragraphs like on the real test.
-function passageHTML(passage) {
+function passageHTML(passage, number, count) {
   return `<article class="passage" tabindex="0" aria-label="Passage">
     <h2>${passage.title}</h2>
-    <p class="passage-kind">${passage.kind}</p>
+    <p class="passage-kind">Passage ${number} of ${count} &middot; ${passage.kind}</p>
     ${passage.text.map((p, k) => `<p><span class="para-num">${k + 1}</span>${p}</p>`).join('')}
   </article>`;
 }
@@ -425,11 +450,13 @@ function renderBoard() {
   if (section === 'writing') {
     if (!body.querySelector('#essay')) body.innerHTML = writingHTML();
   } else if (section === 'reading') {
-    // The passage is only drawn once, so it keeps its scroll place while the child answers.
+    // A passage is only drawn when it changes, so it keeps its scroll place while the child answers.
+    const id = questionsOf('reading')[view.index].passageId;
+    const ids = day.reading.passageIds;
     const layout = body.querySelector('.reading-layout');
-    if (!layout || layout.dataset.passage !== day.reading.passageId) {
-      body.innerHTML = `<div class="reading-layout" data-passage="${day.reading.passageId}">
-        ${passageHTML(passageById(day.reading.passageId))}<div id="question-col"></div></div>`;
+    if (!layout || layout.dataset.passage !== id) {
+      body.innerHTML = `<div class="reading-layout" data-passage="${id}">
+        ${passageHTML(passageById(id), ids.indexOf(id) + 1, ids.length)}<div id="question-col"></div></div>`;
     }
     $('#question-col').innerHTML = questionHTML('reading', view.index);
   } else {
@@ -443,11 +470,14 @@ function renderBoard() {
     const questions = questionsOf(section);
     const answers = answersOf(section);
     const marks = day.marks[section] || [];
+    $('#dots').className = `dots ${section}`;
     $('#dots').innerHTML = questions.map((q, i) => {
       // Answered = at least something picked or typed (for two parts, either part).
       const isAnswered = pointsOf(markOne(q, answers[i])).some(p => p !== 'blank');
       const mark = marks[i] ? overallMark(marks[i]) : '';
-      return `<button class="dot ${i === view.index ? 'current' : ''} ${isAnswered ? 'answered' : ''} ${mark ? `is-${mark}` : ''}"
+      // On reading, a gap in the dots shows where the next passage starts.
+      const gap = i > 0 && q.passageId !== questions[i - 1].passageId ? '<span class="dot-gap"></span>' : '';
+      return `${gap}<button class="dot ${i === view.index ? 'current' : ''} ${isAnswered ? 'answered' : ''} ${mark ? `is-${mark}` : ''}"
         data-i="${i}" aria-label="Question ${i + 1}${isAnswered ? ', answered' : ''}">${i + 1}</button>`;
     }).join('');
     $('#prev-btn').disabled = view.index === 0;
@@ -470,15 +500,18 @@ function selectQuestion(i) {
 }
 
 function goTo(i) {
+  const passageBefore = questionsOf(view.section)[view.index].passageId;
   selectQuestion(i);
   renderBoard();
-  // On math, start at the top of the question. On reading, the passage keeps its place.
-  if (view.section === 'math') window.scrollTo(0, 0);
+  // On math, or when a new passage starts, go to the top. Otherwise the passage keeps its place.
+  const newPassage = questionsOf(view.section)[i].passageId !== passageBefore;
+  if (view.section === 'math' || newPassage) window.scrollTo(0, 0);
   else $('#question-col').scrollIntoView({ block: 'nearest' });
 }
 
 // Handles a tap on an answer: a choice, a "pick all" option, an ordering item or a sentence.
 function answerTap(target) {
+  if (view.section === 'writing') return; // the essay is typed, not tapped
   const section = view.section;
   const i = view.index;
   const q = questionsOf(section)[i];
@@ -658,8 +691,9 @@ function rightAnswerOf(q) {
 
 function questionLabel(section, q) {
   if (section === 'math') return `<span class="topic">${q.topic}</span> ${q.prompt}`;
-  if (q.type === 'twopart') return `${q.a.q} <i>(two parts)</i>`;
-  return q.q;
+  const topic = `<span class="topic">${passageById(q.passageId).title}</span>`;
+  if (q.type === 'twopart') return `${topic} ${q.a.q} <i>(two parts)</i>`;
+  return `${topic} ${q.q}`;
 }
 
 function sectionResultsHTML(section) {
@@ -693,7 +727,7 @@ function sectionResultsHTML(section) {
     summary = `First check: <b>${first.right} of ${first.total}</b> right. Now: <b>${now.right} of ${now.total}</b>.`;
   }
   let title = SECTION_NAMES[section];
-  if (section === 'reading') title += `: ${passageById(day.reading.passageId).title}`;
+  if (section === 'reading') title += `: ${day.reading.passageIds.map(id => passageById(id).title).join(' and ')}`;
 
   // Questions missed at the first check (or still wrong), so the grown-up knows what to work on.
   let missed = '';
