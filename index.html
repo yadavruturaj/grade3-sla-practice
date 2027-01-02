@@ -32,13 +32,21 @@
           <button id="start-btn" class="btn btn-big">Start practice</button>
           <button id="new-math-btn" class="btn btn-light">New math questions</button>
         </div>
-        <p class="hint">Fresh questions come every day. Answers are saved on this device only.</p>
+        <p class="hint">Fresh questions come every day. Answers and past results are saved on this device only, so save a PDF of any you want to keep.</p>
       </section>
 
       <section class="card results" aria-live="polite">
         <div class="results-head">
-          <h2>Today's results</h2>
-          <button id="answers-btn" class="btn btn-light small-btn">Show answers (for grown-ups)</button>
+          <h2 id="results-title">Today's results</h2>
+          <div class="results-buttons">
+            <button id="answers-btn" class="btn btn-light small-btn">Show answers (for grown-ups)</button>
+            <button id="pdf-btn" class="btn btn-light small-btn">Save as PDF</button>
+          </div>
+        </div>
+        <p id="results-date" class="results-date"></p>
+        <div id="day-row" class="day-row" hidden>
+          <label for="day-select">Show results for</label>
+          <select id="day-select"></select>
         </div>
         <div id="results"></div>
       </section>
@@ -57,7 +65,7 @@
         <button id="back-btn" class="chalk-btn">&larr; Grown-ups</button>
         <div class="tabs" id="tabs"></div>
         <span id="timer" class="timer" hidden></span>
-        <button id="check-btn" class="chalk-btn check">Check my work</button>
+        <button id="submit-btn" class="chalk-btn check">Submit</button>
       </div>
 
       <p id="board-message" class="board-message" role="status"></p>
@@ -84,6 +92,8 @@
   <script src="passages.js"></script>
   <script src="passages-more.js"></script>
   <script src="prompts.js"></script>
+  <script src="history.js"></script>
+  <script src="results.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

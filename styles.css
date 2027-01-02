@@ -1,4 +1,4 @@
-/* styles.css: looks for the grown-up view and the chalkboard. Screens only: nothing is printed. */
+/* styles.css: looks for the grown-up view and the chalkboard. The print part at the end is for "Save as PDF". */
 
 :root {
   /* Fonts already on most devices, so no internet is needed.
@@ -48,7 +48,7 @@ button { touch-action: manipulation; }
 
 .layout {
   display: grid;
-  grid-template-columns: 320px 1fr;
+  grid-template-columns: 320px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
   padding: 20px 24px 30px;
@@ -84,6 +84,11 @@ button { touch-action: manipulation; }
 .btn-big { background: var(--accent); font-size: 1.3rem; }
 .btn-light { background: #e9e4ff; color: var(--grape); }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.results-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.results-date { margin: 2px 0 0; color: #555; }
+.day-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.day-row select { font: inherit; flex: 1 1 220px; min-width: 0; max-width: 100%; min-height: 48px; padding: 8px 10px; border: 2px solid #cfc6f5; border-radius: 12px; background: #fff; color: var(--ink); }
+.hide-details .details { display: none; }
 .small-btn { font-size: 0.95rem; padding: 8px 14px; }
 .hint { font-size: 0.9rem; color: #555; margin: 10px 0 0; }
 
@@ -95,7 +100,7 @@ button { touch-action: manipulation; }
 .result-block p { margin: 4px 0; }
 .time-used { margin-top: 14px; font-weight: bold; }
 
-.answer-list { padding-left: 1.6em; margin: 10px 0 0; }
+.answer-list { padding-left: 2.1em; margin: 10px 0 0; }
 .answer-list li { padding: 8px 0; border-bottom: 1px solid #eee; }
 .answer-list li p { margin: 2px 0; }
 .answer-list .label { font-weight: bold; }
@@ -104,9 +109,6 @@ button { touch-action: manipulation; }
 .answer-list .is-right .mark { color: #1d8a3a; font-weight: bold; }
 .answer-list .is-wrong .mark { color: #c62850; font-weight: bold; }
 .answer-list .none { color: #999; font-style: italic; }
-/* Pictures inside the grown-up's list (fraction bars) stay small and dark. */
-.answer-list svg { height: 1.3em; width: auto; vertical-align: middle; stroke: var(--ink); }
-.answer-list .shade { fill: #bbb; }
 .essay-copy { white-space: pre-wrap; background: #fafaf5; border: 1px solid #e3e0d0; border-radius: 10px; padding: 10px 12px; font-family: var(--read-font); }
 .checklist { margin: 4px 0; }
 .sample, .prompt-small { font-family: var(--read-font); }
@@ -167,6 +169,9 @@ button { touch-action: manipulation; }
   text-shadow: inherit;
 }
 .chalk-btn:disabled { opacity: 0.3; cursor: default; }
+/* Submitted answers can be looked at but not changed. */
+.submitted .q-card .hint { display: none; }
+.submitted .choice-btn, .submitted .order-btn, .submitted .sentence-btn, .submitted .digit-box { cursor: default; }
 .chalk-btn.tab.active { border-style: solid; border-color: var(--chalk-yellow); color: var(--chalk-yellow); }
 .chalk-btn.check { background: var(--chalk-yellow); color: #3a3a1a; border: 0; font-weight: bold; text-shadow: none; font-size: 1.2rem; }
 
@@ -182,9 +187,9 @@ button { touch-action: manipulation; }
 /* Math questions are short, so they get big chalk writing. */
 .math-card .q-text { font-size: 1.7rem; }
 
-/* After "Check my work": a word as well as a color, so it doesn't depend on color alone. */
+/* After submitting: a word as well as a color, so it doesn't depend on color alone. */
 .q-card.is-right > .q-head::after, .part.is-right > .part-label::after { content: "  ✓ Right!"; color: var(--chalk-green); }
-.q-card.is-wrong > .q-head::after, .part.is-wrong > .part-label::after { content: "  ✗ Try again"; color: var(--chalk-pink); }
+.q-card.is-wrong > .q-head::after, .part.is-wrong > .part-label::after { content: "  ✗ Not right"; color: var(--chalk-pink); }
 .q-card.is-blank > .q-head::after, .part.is-blank > .part-label::after { content: "  Not answered yet"; color: var(--chalk-yellow); }
 
 .choices, .sentence-list, .order-list { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
@@ -276,6 +281,20 @@ button { touch-action: manipulation; }
 .visual.rectangle { width: auto; height: 220px; max-width: 100%; }
 .visual.bargraph { width: 360px; max-width: 100%; }
 .choice-btn .visual.bar { width: 200px; max-width: 50vw; }
+
+/* The same pictures in the results are smaller, and dark on white. These rules must stay below the ones above. */
+.answer-row { display: flex; gap: 6px; }
+.answer-list .answer-row .tag { flex: none; }
+.result-picture { margin: 6px 0; }
+.answer-list .visual { max-width: 100%; }
+.answer-list .visual.clock { width: 150px; }
+.answer-list .visual.numberline { width: 300px; }
+.answer-list .visual.rectangle { height: 130px; }
+.answer-list .visual.bargraph { width: 280px; }
+.answer-list .visual.bar { display: inline-block; width: 130px; vertical-align: middle; margin: 2px 4px 2px 0; }
+.answer-list .visual .shade { fill: #b9a5ff; }
+.answer-list .visual .dot { fill: var(--grape); stroke: var(--grape); }
+.answer-list .visual .grid { stroke: #ddd; }
 
 /* --- Back / dots / Next --- */
 .q-nav { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 20px; }
@@ -385,7 +404,7 @@ button { touch-action: manipulation; }
 
 /* iPad in portrait and smaller laptops: the grown-up cards stack. */
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: 14px; }
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 14px; }
 }
 
 /* Phones: the passage goes on top in its own scrolling box, with the question below. */
@@ -409,4 +428,19 @@ button { touch-action: manipulation; }
   .keypad button, .keypad .wide { flex: 0 0 calc(16.66% - 5px); max-width: none; height: 54px; font-size: 1.6rem; }
   #board-view.with-keypad { padding-bottom: 150px; }
   #board-view.with-keypad .board { min-height: calc(100vh - 170px); }
+}
+
+/* ===================== Save as PDF (printing) ===================== */
+
+/* Only the results are printed, always with the answers. */
+@media print {
+  body { background: #fff; }
+  .app-head, .controls, .site-foot, .results-buttons, .day-row, #board-view { display: none !important; }
+  .layout { display: block; padding: 0; max-width: none; }
+  .card { box-shadow: none; border-radius: 0; padding: 0; }
+  .hide-details .details { display: revert; }
+  .answer-list li { break-inside: avoid; }
+  .result-block h3 { break-after: avoid; }
+  /* Keep the shading in the pictures */
+  .answer-list .visual { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }

@@ -1,5 +1,6 @@
 // app.js: saves the day's practice, draws the grown-up view and the chalkboard,
-// and checks the answers. The questions come from math.js, passages.js and prompts.js.
+// and marks the answers. The questions come from math.js, passages.js and prompts.js.
+// Past days are kept by history.js, and results.js draws the results.
 
 // ---------- Saved data ----------
 
@@ -18,6 +19,7 @@ const view = {
   index: 0,           // which question is showing
   cell: 0,            // which answer box is picked, for typed numbers (0 = the box on the left)
   showAnswers: false, // grown-up view: show every answer
+  shownId: '',        // grown-up view: which past day's results are showing ('' = today)
   timerId: null,      // the clock that counts the seconds while the chalkboard is open
 };
 
@@ -44,8 +46,8 @@ function loadState() {
     },
     passagesUsed: Array.isArray(saved.passagesUsed) ? saved.passagesUsed : [],
     promptsUsed: Array.isArray(saved.promptsUsed) ? saved.promptsUsed : [],
-    // A new day brings a fresh set: yesterday's practice is simply dropped.
-    day: saved.day && saved.day.date === todayString() ? saved.day : null,
+    // If this is an earlier day's work, ensureDay moves it to the past results and starts a fresh set.
+    day: saved.day || null,
   };
 }
 
@@ -94,13 +96,13 @@ function mixQuestions(questions) {
 // Parts already made today stay as they are, so switching one on never changes another.
 function ensureDay() {
   if (!state.day || state.day.date !== todayString()) {
-    state.day = { date: todayString(), marks: {}, first: {}, seconds: 0 };
+    if (state.day) addToHistory(state.day);
+    state.day = { date: todayString(), submitted: {}, seconds: 0 };
   }
   const day = state.day;
+  if (!day.submitted) day.submitted = {}; // a day started in a version before 0.4
   if (state.settings.math && mathNeedsRemaking(day.math)) {
     day.math = newMath();
-    delete day.marks.math;
-    delete day.first.math;
   }
   if (state.settings.reading) ensureReading(day);
   if (state.settings.writing && !(day.writing && promptById(day.writing.promptId))) {
@@ -111,6 +113,7 @@ function ensureDay() {
 // Math from an older version of the app is remade if its layout changed, or if it is a shorter
 // set that the child has not started. A set with answers in it is kept until tomorrow.
 function mathNeedsRemaking(math) {
+  if (isSubmitted('math')) return false;
   if (!math || math.layout !== MATH_LAYOUT) return true;
   const started = math.questions.some((q, i) => markOne(q, math.answers[i]) !== 'blank');
   return math.questions.length < MATH_PER_DAY && !started;
@@ -133,7 +136,6 @@ function ensureReading(day) {
     const id = pickFresh(PASSAGES.filter(p => p.kind === kind), 'passagesUsed');
     reading.passageIds.push(id);
     reading.questions.push(...mixQuestions(passageById(id).questions).map(q => ({ ...q, passageId: id })));
-    delete day.first.reading; // the set changed, so the next check counts as the first one
   });
 }
 
@@ -144,6 +146,16 @@ function newMath() {
 // The parts that are switched on today, in order: math, reading, writing.
 function activeSections() {
   return SECTIONS.filter(s => state.settings[s] && state.day && state.day[s]);
+}
+
+// The parts to show in today's results: the ones switched on, and any already submitted.
+function todaysResultSections() {
+  return SECTIONS.filter(s => state.day[s] && (state.settings[s] || isSubmitted(s)));
+}
+
+// Once a part is submitted, its answers can't be changed.
+function isSubmitted(section) {
+  return Boolean(state.day.submitted[section]);
 }
 
 function questionsOf(section) {
@@ -175,7 +187,7 @@ function minutesText(seconds) {
   return `${m}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-// ---------- Checking answers ----------
+// ---------- Marking and submitting ----------
 
 function sameSet(a, b) {
   return a.length === b.length && a.every(x => b.includes(x));
@@ -232,41 +244,43 @@ function scoreOf(marks) {
   };
 }
 
-function checkSection() {
-  const day = state.day;
+// Submitting works once for each part. It freezes the answers and shows the marks.
+function submitSection() {
   const section = view.section;
-  if (section === 'writing') {
-    const words = wordCount(day.writing.text);
-    $('#board-message').textContent = words === 0
-      ? 'Your page is empty. Start writing when you are ready!'
-      : `You wrote ${words} words. Great work! A grown-up will read it.`;
-    if (words >= WORD_GOAL) celebrate();
-    return;
-  }
-  const marks = questionsOf(section).map((q, i) => markOne(q, answersOf(section)[i]));
-  day.marks[section] = marks;
-  const { right, blank, total } = scoreOf(marks);
-  // The first check is kept, so the grown-up sees how it went before any fixing.
-  if (!day.first[section]) day.first[section] = { right, total };
+  if (isSubmitted(section)) return;
+  const name = SECTION_NAMES[section].toLowerCase();
 
-  let message;
-  if (right === total) {
-    message = `Amazing! All ${total} right! You're a superstar!`;
-    celebrate();
+  let warning = '';
+  if (section === 'writing') {
+    if (wordCount(state.day.writing.text) === 0) warning = 'Your page is empty.\n\n';
   } else {
-    message = `You got ${right} out of ${total} right.`;
-    if (total - right - blank) message += ' Fix the pink ones and check again.';
-    if (blank) message += ` ${blank} still to answer.`;
+    const empty = questionsOf(section)
+      .map((q, i) => (pointsOf(markOne(q, answersOf(section)[i])).includes('blank') ? i + 1 : 0))
+      .filter(Boolean);
+    if (empty.length) warning = `Not finished yet: question ${empty.join(', ')}.\n\n`;
   }
-  $('#board-message').textContent = message;
+  if (!confirm(`${warning}Submit your ${name}? You can't change your answers after this.`)) return;
+
+  state.day.submitted[section] = true;
   saveState();
+  selectQuestion(view.index);
+  $('#board-body').innerHTML = '';
   renderBoard();
+  window.scrollTo(0, 0);
+  if (section === 'writing') {
+    if (wordCount(state.day.writing.text) >= WORD_GOAL) celebrate();
+  } else {
+    const { right, total } = scoreOfPart(state.day, section);
+    if (right === total) celebrate();
+  }
 }
 
-// Changing an answer takes away its old mark, until the next check.
-function clearMark(section, i) {
-  const marks = state.day.marks[section];
-  if (marks) marks[i] = undefined;
+// What the chalkboard says at the top after a part is submitted.
+function submittedMessage(section) {
+  if (section === 'writing') return 'Submitted! A grown-up will read your writing.';
+  const { right, total } = scoreOfPart(state.day, section);
+  if (right === total) return `Amazing! All ${total} right! You're a superstar!`;
+  return `Submitted! You got ${right} out of ${total} right. Look at the rest with your grown-up.`;
 }
 
 // A shower of chalk stars when everything is right.
@@ -369,8 +383,7 @@ function questionHTML(section, i) {
   const questions = questionsOf(section);
   const q = questions[i];
   const a = answersOf(section)[i];
-  const marks = state.day.marks[section] || [];
-  const mark = marks[i];
+  const mark = isSubmitted(section) ? markOne(q, a) : ''; // marks only show after submitting
   const head = `<p class="q-head">Question ${i + 1} of ${questions.length}</p>`;
 
   if (q.type === 'twopart') {
@@ -409,7 +422,7 @@ function writingHTML() {
     <p class="kind-tag">${KIND_NAMES[prompt.kind]}</p>
     <p class="prompt">${prompt.prompt}</p>
     <ul class="tips">${prompt.tips.map(t => `<li>${t}</li>`).join('')}</ul>
-    <textarea id="essay" rows="12" placeholder="Type your writing here" aria-label="Your writing">${escapeText(w.text)}</textarea>
+    <textarea id="essay" rows="12" placeholder="Type your writing here" aria-label="Your writing" ${isSubmitted('writing') ? 'readonly' : ''}>${escapeText(w.text)}</textarea>
     <p class="word-count"><span id="word-count">${wordCount(w.text)}</span> words &middot; Goal: ${WORD_GOAL} words or more</p>
   </div>`;
 }
@@ -424,7 +437,6 @@ function openBoard() {
   selectQuestion(0);
   $('#setup-view').hidden = true;
   $('#board-view').hidden = false;
-  $('#board-message').textContent = '';
   $('#board-body').innerHTML = '';
   window.scrollTo(0, 0);
   startTimer();
@@ -433,7 +445,9 @@ function openBoard() {
 
 function closeBoard() {
   stopTimer();
+  ensureDay(); // the chalkboard may have been open since yesterday
   saveState();
+  view.shownId = '';
   $('#board-view').hidden = true;
   $('#setup-view').hidden = false;
   renderSetup();
@@ -442,6 +456,12 @@ function closeBoard() {
 function renderBoard() {
   const section = view.section;
   const day = state.day;
+  const submitted = isSubmitted(section);
+
+  $('#board-view').classList.toggle('submitted', submitted);
+  $('#board-message').textContent = submitted ? submittedMessage(section) : '';
+  $('#submit-btn').textContent = submitted ? 'Submitted \u2713' : `Submit ${SECTION_NAMES[section].toLowerCase()}`;
+  $('#submit-btn').disabled = submitted;
 
   $('#tabs').innerHTML = activeSections().map(s =>
     `<button class="chalk-btn tab ${s === section ? 'active' : ''}" data-section="${s}">${SECTION_NAMES[s]}</button>`).join('');
@@ -469,12 +489,12 @@ function renderBoard() {
   if (hasQuestions) {
     const questions = questionsOf(section);
     const answers = answersOf(section);
-    const marks = day.marks[section] || [];
     $('#dots').className = `dots ${section}`;
     $('#dots').innerHTML = questions.map((q, i) => {
       // Answered = at least something picked or typed (for two parts, either part).
-      const isAnswered = pointsOf(markOne(q, answers[i])).some(p => p !== 'blank');
-      const mark = marks[i] ? overallMark(marks[i]) : '';
+      const points = markOne(q, answers[i]);
+      const isAnswered = pointsOf(points).some(p => p !== 'blank');
+      const mark = submitted ? overallMark(points) : '';
       // On reading, a gap in the dots shows where the next passage starts.
       const gap = i > 0 && q.passageId !== questions[i - 1].passageId ? '<span class="dot-gap"></span>' : '';
       return `${gap}<button class="dot ${i === view.index ? 'current' : ''} ${isAnswered ? 'answered' : ''} ${mark ? `is-${mark}` : ''}"
@@ -486,17 +506,20 @@ function renderBoard() {
 
   // The number buttons only show for questions with a typed number.
   const q = hasQuestions ? questionsOf(section)[view.index] : null;
-  $('#keypad').hidden = !(q && q.type === 'number');
-  $('#board-view').classList.toggle('with-keypad', Boolean(q && q.type === 'number'));
+  const needsKeypad = Boolean(q && q.type === 'number' && !submitted);
+  $('#keypad').hidden = !needsKeypad;
+  $('#board-view').classList.toggle('with-keypad', needsKeypad);
   showTimer();
 }
 
 // Shows question i. For a typed number, the first box to fill is picked:
 // the ones box for stacked problems, the box on the left for the others.
+// After submitting, no box is picked (-1).
 function selectQuestion(i) {
   view.index = i;
   const q = view.section === 'writing' ? null : questionsOf(view.section)[i];
   view.cell = q && q.type === 'number' ? firstBox(q) : 0;
+  if (isSubmitted(view.section)) view.cell = -1;
 }
 
 function goTo(i) {
@@ -512,6 +535,7 @@ function goTo(i) {
 // Handles a tap on an answer: a choice, a "pick all" option, an ordering item or a sentence.
 function answerTap(target) {
   if (view.section === 'writing') return; // the essay is typed, not tapped
+  if (isSubmitted(view.section)) return;  // submitted answers are frozen
   const section = view.section;
   const i = view.index;
   const q = questionsOf(section)[i];
@@ -555,14 +579,13 @@ function answerTap(target) {
     answers[i] = picked;
   }
 
-  clearMark(section, i);
   saveState();
   renderBoard();
 }
 
 // Handles one number key: a digit or "back" (delete).
 function pressKey(key) {
-  if (view.section !== 'math') return;
+  if (view.section !== 'math' || isSubmitted('math')) return;
   const i = view.index;
   const q = questionsOf('math')[i];
   if (q.type !== 'number') return;
@@ -581,7 +604,6 @@ function pressKey(key) {
     if (inside(view.cell + step)) view.cell += step;
   }
   answers[i] = digits.join('');
-  clearMark('math', i);
   saveState();
   renderBoard();
 }
@@ -593,6 +615,7 @@ function startTimer() {
   if (!state.settings.timer) return;
   view.timerId = setInterval(() => {
     if (document.hidden) return; // don't count while the app is in the background
+    if (isSubmitted(view.section)) return; // or while looking at submitted work
     state.day.seconds = (state.day.seconds || 0) + 1;
     showTimer();
     if (state.day.seconds % 10 === 0) saveState();
@@ -611,7 +634,7 @@ function showTimer() {
 
 function setUpBoard() {
   $('#back-btn').addEventListener('click', closeBoard);
-  $('#check-btn').addEventListener('click', checkSection);
+  $('#submit-btn').addEventListener('click', submitSection);
   $('#prev-btn').addEventListener('click', () => goTo(view.index - 1));
   $('#next-btn').addEventListener('click', () => goTo(view.index + 1));
 
@@ -620,7 +643,6 @@ function setUpBoard() {
     if (!tab) return;
     view.section = tab.dataset.section;
     selectQuestion(0);
-    $('#board-message').textContent = '';
     $('#board-body').innerHTML = '';
     window.scrollTo(0, 0);
     renderBoard();
@@ -635,7 +657,7 @@ function setUpBoard() {
 
   // Typing the essay saves as you go (no redraw, so the keyboard stays open).
   $('#board-body').addEventListener('input', e => {
-    if (e.target.id !== 'essay') return;
+    if (e.target.id !== 'essay' || isSubmitted('writing')) return;
     state.day.writing.text = e.target.value;
     $('#word-count').textContent = wordCount(e.target.value);
     saveState();
@@ -658,102 +680,6 @@ function setUpBoard() {
 
 // ---------- Grown-up view ----------
 
-// The child's answer (or the right answer) as text, for the results list.
-function answerText(q, a) {
-  const none = '<span class="none">not answered</span>';
-  if (q.type === 'number') return a && a.trim() ? escapeText(a.trim()) : none;
-  if (q.type === 'choice') return a === undefined || a === null ? none : q.options[a];
-  if (q.type === 'sentence') return a === undefined || a === null ? none : `"${q.sentences[a]}"`;
-  if (q.type === 'multi') {
-    if (!a || a.length === 0) return none;
-    const texts = q.optionText || q.options;
-    return a.map(k => texts[k]).join('<br>');
-  }
-  if (q.type === 'order') {
-    if (!a || a.some(n => !n)) return none;
-    return q.items.map((item, k) => `${a[k]}. ${item.text}`).sort().join(' ');
-  }
-  if (q.type === 'twopart') {
-    const part = (p, x) => (x === undefined || x === null ? none : p.options[x]);
-    return `<b>A:</b> ${part(q.a, a && a.a)}<br><b>B:</b> ${part(q.b, a && a.b)}`;
-  }
-  return '';
-}
-
-function rightAnswerOf(q) {
-  if (q.type === 'number') return String(q.answer);
-  if (q.type === 'choice' || q.type === 'sentence') return q.answer;
-  if (q.type === 'multi') return q.answers;
-  if (q.type === 'order') return q.items.map(item => item.n);
-  if (q.type === 'twopart') return { a: q.a.answer, b: q.b.answer };
-  return null;
-}
-
-function questionLabel(section, q) {
-  if (section === 'math') return `<span class="topic">${q.topic}</span> ${q.prompt}`;
-  const topic = `<span class="topic">${passageById(q.passageId).title}</span>`;
-  if (q.type === 'twopart') return `${topic} ${q.a.q} <i>(two parts)</i>`;
-  return `${topic} ${q.q}`;
-}
-
-function sectionResultsHTML(section) {
-  const day = state.day;
-  if (section === 'writing') {
-    const w = day.writing;
-    const prompt = promptById(w.promptId);
-    const words = wordCount(w.text);
-    let html = `<h3>Writing</h3><p>${words === 0 ? 'Not started yet.' : `${words} words written.`}</p>`;
-    if (view.showAnswers) {
-      html += `<p class="prompt-small"><b>Prompt:</b> ${prompt.prompt}</p>
-        ${words ? `<div class="essay-copy">${escapeText(w.text)}</div>` : ''}
-        <p><b>Checklist to read it with:</b></p>
-        <ul class="checklist">${CHECKLISTS[prompt.kind].map(c => `<li>${c}</li>`).join('')}</ul>
-        <p><b>Sample answer:</b></p><p class="sample">${prompt.sample}</p>`;
-    }
-    return `<div class="result-block">${html}</div>`;
-  }
-
-  const questions = questionsOf(section);
-  const answers = answersOf(section);
-  const first = day.first[section];
-  const marks = day.marks[section];
-  const answered = questions.filter((q, i) => overallMark(markOne(q, answers[i])) !== 'blank').length;
-
-  let summary;
-  if (!first) {
-    summary = `Not checked yet. ${answered} of ${questions.length} questions answered.`;
-  } else {
-    const now = scoreOf(questions.map((q, i) => markOne(q, answers[i])));
-    summary = `First check: <b>${first.right} of ${first.total}</b> right. Now: <b>${now.right} of ${now.total}</b>.`;
-  }
-  let title = SECTION_NAMES[section];
-  if (section === 'reading') title += `: ${day.reading.passageIds.map(id => passageById(id).title).join(' and ')}`;
-
-  // Questions missed at the first check (or still wrong), so the grown-up knows what to work on.
-  let missed = '';
-  if (marks) {
-    const missedList = questions.map((q, i) => ({ q, i, mark: overallMark(markOne(q, answers[i])) }))
-      .filter(x => x.mark !== 'right');
-    missed = missedList.length
-      ? `<p>Still to fix: ${missedList.map(x => `question ${x.i + 1}${section === 'math' ? ` (${x.q.topic})` : ''}`).join(', ')}.</p>`
-      : '<p>Everything is right now.</p>';
-  }
-
-  let table = '';
-  if (view.showAnswers) {
-    table = `<ol class="answer-list">${questions.map((q, i) => {
-      const mark = overallMark(markOne(q, answers[i]));
-      const right = answerText(q, rightAnswerOf(q));
-      return `<li class="is-${mark}">
-        <p class="label">${questionLabel(section, q)}</p>
-        <p><span class="tag">Answer:</span> ${right}</p>
-        <p><span class="tag">Child:</span> ${answerText(q, answers[i])} <span class="mark">${mark === 'right' ? '✓' : mark === 'wrong' ? '✗' : ''}</span></p>
-      </li>`;
-    }).join('')}</ol>`;
-  }
-  return `<div class="result-block"><h3>${title}</h3><p>${summary}</p>${missed}${table}</div>`;
-}
-
 function renderSetup() {
   const s = state.settings;
   $('#on-math').checked = s.math;
@@ -764,16 +690,9 @@ function renderSetup() {
   const sections = activeSections();
   $('#start-btn').disabled = sections.length === 0;
   $('#new-math-btn').disabled = !s.math;
-  $('#answers-btn').textContent = view.showAnswers ? 'Hide answers' : 'Show answers (for grown-ups)';
-  $('#answers-btn').hidden = sections.length === 0;
-
-  if (sections.length === 0) {
-    $('#results').innerHTML = '<p class="empty">Switch on math, reading or writing to start today\'s practice.</p>';
-    return;
-  }
-  let html = sections.map(sectionResultsHTML).join('');
-  if (s.timer || state.day.seconds) html += `<p class="time-used">Time used today: ${minutesText(state.day.seconds || 0)}</p>`;
-  $('#results').innerHTML = html;
+  const allDone = sections.length > 0 && sections.every(isSubmitted);
+  $('#start-btn').textContent = allDone ? 'Look at the finished work' : 'Start practice';
+  renderResults();
 }
 
 function setUpControls() {
@@ -789,17 +708,24 @@ function setUpControls() {
   $('#start-btn').addEventListener('click', openBoard);
 
   $('#new-math-btn').addEventListener('click', () => {
-    const started = state.day.math && state.day.math.questions.some((q, i) => markOne(q, state.day.math.answers[i]) !== 'blank');
-    if (started && !confirm('Make new math questions? Today\'s math answers will be cleared.')) return;
+    // Submitted math moves to the past results, so it isn't lost.
+    if (isSubmitted('math')) {
+      addToHistory({ date: state.day.date, submitted: { math: true }, math: state.day.math }, `${state.day.date} ${Date.now()}`);
+      delete state.day.submitted.math;
+    } else if (hasWork(state.day, 'math') && !confirm('Make new math questions? Today\'s math answers will be cleared.')) {
+      return;
+    }
     state.day.math = newMath();
-    delete state.day.marks.math;
-    delete state.day.first.math;
     saveState();
     renderSetup();
   });
 
-  $('#answers-btn').addEventListener('click', () => {
-    view.showAnswers = !view.showAnswers;
+  // A tablet can keep the page open overnight. When it is looked at again on a new day,
+  // yesterday's work moves to the past results and a fresh set is made.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || $('#setup-view').hidden || state.day.date === todayString()) return;
+    ensureDay();
+    saveState();
     renderSetup();
   });
 }
@@ -809,5 +735,6 @@ function setUpControls() {
 ensureDay();
 saveState();
 setUpControls();
+setUpResults();
 setUpBoard();
 renderSetup();
