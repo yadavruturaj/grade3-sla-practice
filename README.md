@@ -25,6 +25,7 @@ Made for iPad, laptop and phone, with a friendly green chalkboard look.
    child and a grown-up can go over them together. Before submitting, the app says which questions aren't finished.
 4. **The grown-up sees the results:** the score, which questions to go over, and with **Show answers**, every
    question with its picture, the right answer and the child's, plus a checklist and sample answer for the essay.
+   Today's answers can only be shown after that part is submitted.
 5. **Past results** stay in a list (up to 60 sets). **Save as PDF** opens the print window, to keep a copy.
 
 New math questions come every day. Passages and writing prompts don't repeat until all have been used.
@@ -72,3 +73,4 @@ No build step and no dependencies. Serve the folder with any static file server 
 | v0.3 | 2026-12-29 | More practice: 20 math questions a day (was 10) with 6 stacked problems and 3 word problems; 2 reading passages a day (was 1); 10 new passages, 20 in all |
 | v0.3.1 | 2026-12-29 | Checked the facts in the first 5 true passages; corrected the redwoods and Mary Anderson ones |
 | v0.4 | 2027-01-02 | Submit once instead of checking again and again; past results are kept, with Save as PDF; pictures (rectangles, fraction bars, clocks, graphs, number lines) in the results |
+| v0.4.1 | 2027-01-02 | Today's answers stay hidden until that part is submitted |

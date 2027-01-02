@@ -60,12 +60,23 @@ function scoreOfPart(day, section) {
   return scoreOf(questions.map((q, i) => markOne(q, answers[i])));
 }
 
+// Today's answers stay hidden until that part is submitted, so nobody can peek first.
+// Past days can't be changed any more, so their answers can always be shown.
+function canShowAnswers(day, section) {
+  return day !== state.day || isSubmitted(section);
+}
+
+const ANSWERS_LATER = '<p class="answers-later">The answers can be shown after this part is submitted.</p>';
+
 function writingResultsHTML(day) {
   const w = day.writing;
   const prompt = promptById(w.promptId);
   const words = wordCount(w.text);
   const summary = words === 0 ? 'Nothing written.' : `${words} words written.`;
   if (!prompt) return `<div class="result-block"><h3>Writing</h3><p>${summary}</p><div class="essay-copy">${escapeText(w.text)}</div></div>`;
+  if (!canShowAnswers(day, 'writing')) {
+    return `<div class="result-block"><h3>Writing</h3><p>${summary} Not submitted.</p>${ANSWERS_LATER}</div>`;
+  }
   return `<div class="result-block"><h3>Writing</h3>
     <p>${summary}${day.submitted.writing ? '' : ' Not submitted.'}</p>
     <div class="details">
@@ -102,7 +113,7 @@ function sectionResultsHTML(day, section) {
   let title = SECTION_NAMES[section];
   if (section === 'reading') title += `: ${passageIdsOf(day.reading).map(passageTitle).join(' and ')}`;
 
-  const table = `<ol class="answer-list details">${questions.map((q, i) => {
+  const table = !canShowAnswers(day, section) ? ANSWERS_LATER : `<ol class="answer-list details">${questions.map((q, i) => {
     const mark = overallMark(markOne(q, answers[i]));
     return `<li class="is-${mark}">
       <p class="label">${questionLabel(section, q, day)}</p>
@@ -143,7 +154,7 @@ function renderResults() {
   $('#results-date').textContent = dateText(day.date);
 
   $('#answers-btn').textContent = view.showAnswers ? 'Hide answers' : 'Show answers (for grown-ups)';
-  $('#answers-btn').hidden = sections.length === 0;
+  $('#answers-btn').hidden = !sections.some(s => canShowAnswers(day, s));
   $('#pdf-btn').hidden = sections.length === 0;
   $('#results').classList.toggle('hide-details', !view.showAnswers);
 

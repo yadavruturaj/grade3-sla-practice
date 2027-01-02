@@ -51,6 +51,7 @@ style at home, without buying test-prep books.
 - **Reading passages:** new ones (not the Chalk & Color stories), about half stories and half true,
   fact-based passages, all in our own words.
 - **Answers for grown-ups:** a "Show answers (for grown-ups)" button on screen, instead of a printed key.
+  Today's answers only show after that part is submitted (added 2027-01-02).
 - **Scratch work:** the child uses paper the parent provides. The app has no drawing pad.
 - **Layout:** on iPad and laptop, the passage sits on the left and the questions on the right.
   On a phone they stack: passage first, then the questions.

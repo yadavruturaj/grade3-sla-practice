@@ -88,6 +88,7 @@ button { touch-action: manipulation; }
 .results-date { margin: 2px 0 0; color: #555; }
 .day-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .day-row select { font: inherit; flex: 1 1 220px; min-width: 0; max-width: 100%; min-height: 48px; padding: 8px 10px; border: 2px solid #cfc6f5; border-radius: 12px; background: #fff; color: var(--ink); }
+.answers-later { color: #555; font-style: italic; }
 .hide-details .details { display: none; }
 .small-btn { font-size: 0.95rem; padding: 8px 14px; }
 .hint { font-size: 0.9rem; color: #555; margin: 10px 0 0; }
