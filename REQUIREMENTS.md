@@ -16,7 +16,7 @@ style at home, without buying test-prep books.
 - A child in Grade 3 who works on an iPad (mostly), a laptop or a phone. Reads alone but slowly,
   and tires after about 20 to 30 minutes.
 - Grade 3 only for now. Grades 4 and 5 may come later.
-- Screens only. No printing.
+- Screens only. Nothing is printed for the child.
 
 ## 3. User stories
 - As a parent, I want to switch math, reading and writing on or off for today, so practice matches what my child needs most.
@@ -46,8 +46,8 @@ style at home, without buying test-prep books.
   checklist in plain words and a sample answer.
 - **Timer:** none by default. A parent can switch on a "test-day timer" that shows time used (not a countdown).
 - **One question at a time,** with Back and Next, and small dots to jump to any question.
-- **Checking:** "Check my work" at the end. Right answers turn green with a ✓, wrong ones pink;
-  the child fixes them and checks again. The first score is kept to show the parent.
+- **Submitting** (changed on 2027-01-02, was "Check my work"): each part is submitted once. Answers are then
+  frozen and marked: right ones green with a ✓, wrong ones pink. The parent goes over them with the child.
 - **Reading passages:** new ones (not the Chalk & Color stories), about half stories and half true,
   fact-based passages, all in our own words.
 - **Answers for grown-ups:** a "Show answers (for grown-ups)" button on screen, instead of a printed key.
@@ -57,17 +57,18 @@ style at home, without buying test-prep books.
 
 ## 5. Edge cases
 - Stopping halfway: answers save as you go, so the child can carry on later the same day.
-- A new day brings a fresh set. Yesterday's unfinished set is replaced (no history kept).
+- A new day brings a fresh set. Earlier work, finished or not, moves to the past results
+  (changed on 2027-01-02; up to 60 sets are kept on the device).
 - Blank answers are marked "not answered", not wrong.
 - Math, reading and writing all switched off: show a friendly message instead of an empty screen.
-- Essays are saved with the day's work and cleared when a new day starts.
-- Browser data cleared: saved work is lost. That's okay for a practice app.
+- Essays are saved with the day's work and kept in the past results.
+- Browser data cleared: saved work and past results are lost. A saved PDF is the safe copy.
 - No internet: works once the page has loaded (no outside fonts or libraries).
 - Phone turned sideways or window resized: the layout adjusts.
 - One child per device. No names or profiles.
 
 ## 6. Out of scope (v1)
-- Printing and PDF.
+- Printing worksheets. (Results can be saved as a PDF since 2027-01-02.)
 - Grades 4 and 5, and science.
 - Accounts, logins, child names, profiles and progress charts over weeks.
 - A drawing or scratch pad.
@@ -93,6 +94,6 @@ style at home, without buying test-prep books.
 - The child finishes a day's math and reading on the iPad without help, in about 30 minutes.
 - She practices on 4 or more days a week, for 3 weeks.
 - The parent sees the score and missed questions in under a minute.
-- Scores go up on topics that were hard at first (the parent judges this; the app keeps no history).
+- Scores go up on topics that were hard at first (the parent judges this from the past results).
 - On test day, the question styles feel familiar.
 - Bonus: one other parent uses it.
